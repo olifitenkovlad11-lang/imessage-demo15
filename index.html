@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Messages — iPhone Demo</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin:0; min-height:100%; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Arial,sans-serif; }
+body { background:#000; color:#fff; }
+button, input { font:inherit; }
+
+.app {
+  width:100%;
+  max-width:520px;
+  height:100dvh;
+  min-height:100dvh;
+  margin:0 auto;
+  background:#000;
+  position:relative;
+  overflow:hidden;
+}
+
+.screen { min-height:100vh; }
+.hidden { display:none !important; }
+
+/* Home */
+.home-header {
+  padding:54px 20px 14px;
+  font-size:34px;
+  font-weight:700;
+  border-bottom:1px solid #222;
+}
+.contact {
+  display:flex;
+  align-items:center;
+  gap:13px;
+  padding:14px 18px;
+  border-bottom:1px solid #222;
+  cursor:pointer;
+}
+.avatar {
+  width:50px; height:50px; border-radius:50%;
+  background:linear-gradient(#c9c9cf,#77777f);
+  display:grid; place-items:center;
+  flex:0 0 auto;
+}
+.avatar svg { width:30px; height:30px; fill:#eee; }
+/* Main menu: no contact/avatar icons — keep only the 7000/7001 rows */
+.contact .avatar, .contact img, .contact svg { display:none !important; }
+.contact { gap:0; }
+
+.contact-info { flex:1; min-width:0; }
+.contact-name { font-size:18px; font-weight:600; }
+.contact-sub { color:#8e8e93; font-size:14px; margin-top:3px; }
+.chevron { color:#777; font-size:28px; }
+
+/* Chat */
+.chat {
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  min-height:100vh;
+  background:#000;
+  overflow:hidden;
+}
+.chat-top {
+  min-height:142px;
+  padding:20px 20px 12px;
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  border-bottom:0;
+  background:#000;
+  backdrop-filter:none;
+}
+.back {
+  position:absolute;
+  left:16px;
+  top:20px;
+  height:52px;
+  width:100px;
+  min-width:100px;
+  padding:0 10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  color:#fff;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:30px;
+  background:rgba(45,45,48,.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  cursor:pointer;
+}
+.back-arrow {
+  font-size:30px;
+  line-height:1;
+  font-weight:300;
+  transform:translateY(-2px);
+}
+.back-number {
+  width:54px;
+  height:38px;
+  border-radius:19px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#f4f4f5;
+  color:#161616;
+  font-size:20px;
+  font-weight:400;
+}
+.profile {
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.profile .avatar { width:58px; height:58px; margin:0 auto 6px; }
+.profile .avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; display:block; }
+.profile-name {
+  min-width:118px;
+  height:48px;
+  padding:0 12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:24px;
+  background:rgba(35,35,37,.96);
+  color:#fff;
+  font-weight:700;
+  font-size:20px;
+  line-height:1;
+}
+.profile-name span {
+  color:#9b9b9f;
+  font-weight:400;
+  font-size:28px;
+  line-height:.7;
+  transform:translateY(-1px);
+}
+
+.messages {
+  flex:1 1 auto;
+  min-height:0;
+  /* Дополнительное место снизу, чтобы последнее сообщение не попадало под поднятую строку ввода. */
+  padding:16px 14px 56px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  background:#000;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.date {
+  text-align:center;
+  color:#b0b0b5;
+  font-size:14px;
+  margin:10px 0 12px;
+}
+.message-time {
+  text-align:center;
+  color:#b0b0b5;
+  font-size:14px;
+  font-weight:500;
+  line-height:1;
+  margin:14px 0 8px;
+}
+@keyframes messagePopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(.96);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes timestampFadeIn {
+  from { opacity:0; transform:translateY(5px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.row { display:flex; }
+.row.out { justify-content:flex-end; }
+.row.in { justify-content:flex-start; }
+
+.row.message-enter {
+  animation: messagePopIn .28s cubic-bezier(.22, .61, .36, 1) both;
+  transform-origin: bottom;
+}
+
+.message-time.message-enter {
+  animation: timestampFadeIn .22s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row.message-enter,
+  .message-time.message-enter {
+    animation:none;
+  }
+}
+/* iMessage-style bubbles */
+.bubble {
+  position:relative;
+  max-width:78%;
+  padding:12px 16px;
+  border-radius:22px;
+  font-size:18px;
+  line-height:1.24;
+  white-space:pre-line;
+  letter-spacing:-.15px;
+  box-shadow:none;
+}
+.out .bubble {
+  background:#32d74b;
+  color:#fff;
+  border-bottom-right-radius:8px;
+}
+.out .bubble::after {
+  content:"";
+  position:absolute;
+  right:-5px;
+  bottom:1px;
+  width:18px;
+  height:18px;
+  background:#32d74b;
+  border-bottom-left-radius:14px;
+  clip-path:polygon(0 0,100% 100%,0 100%);
+}
+.in .bubble {
+  background:#2c2c2e;
+  color:#fff;
+  border-bottom-left-radius:8px;
+}
+.in .bubble::after {
+  content:"";
+  position:absolute;
+  left:-5px;
+  bottom:1px;
+  width:18px;
+  height:18px;
+  background:#2c2c2e;
+  border-bottom-right-radius:14px;
+  clip-path:polygon(0 100%,100% 0,100% 100%);
+}
+.in .bubble.demo {
+  position:relative;
+}
+.demo-label {
+  display:block;
+  font-size:11px;
+  letter-spacing:.5px;
+  color:#ffd60a;
+  margin-bottom:5px;
+  font-weight:700;
+}
+.ticket-link {
+  color:#58b8ff;
+  text-decoration:underline;
+}
+.composer {
+  flex:0 0 auto;
+  position:relative;
+  bottom:30px;
+  min-height:72px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  display:flex;
+  align-items:center;
+  gap:10px;
+  border-top:1px solid #222;
+  background:#000;
+}
+.add-btn {
+  width:52px;
+  height:52px;
+  flex:0 0 52px;
+  border:0;
+  border-radius:50%;
+  background:#2c2c2f;
+  color:#f2f2f7;
+  font-size:40px;
+  font-weight:300;
+  line-height:48px;
+  display:grid;
+  place-items:center;
+  padding:0 0 4px;
+  cursor:pointer;
+}
+.input-wrap {
+  flex:1;
+  min-width:0;
+  height:52px;
+  border:1px solid #3a3a3e;
+  border-radius:27px;
+  display:flex;
+  align-items:center;
+  padding:0 8px 0 17px;
+  background:#000;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.input-wrap:focus-within {
+  border-color:#55555a;
+  box-shadow:0 0 0 1px rgba(255,255,255,.02);
+}
+.input-wrap input {
+  min-width:0;
+  flex:1;
+  height:100%;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:#fff;
+  font-size:20px;
+  font-weight:400;
+  letter-spacing:-.2px;
+}
+.input-wrap input::placeholder { color:#8e8e93; opacity:1; }
+.mic-btn {
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  margin-left:3px;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:#a1a1a6;
+  display:grid;
+  place-items:center;
+  padding:0;
+  cursor:pointer;
+}
+.mic-icon {
+  width:29px;
+  height:29px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.1;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.mic-btn.active {
+  color:#fff;
+  background:#7ee000;
+  box-shadow:0 0 0 1px rgba(126,224,0,.15);
+}
+.send-icon { width:29px; height:29px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+.notice {
+  margin:12px 14px 0;
+  padding:8px 12px;
+  border:1px solid #3a3a3c;
+  border-radius:10px;
+  color:#8e8e93;
+  font-size:12px;
+  text-align:center;
+}
+</style>
+
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj4KPHJlY3Qgd2lkdGg9IjE4MCIgaGVpZ2h0PSIxODAiIHJ4PSI0MCIgZmlsbD0iIzExMSIvPgo8cmVjdCB4PSIzMCIgeT0iNDIiIHdpZHRoPSIxMjAiIGhlaWdodD0iOTYiIHJ4PSIzMCIgZmlsbD0iIzIwYzk1YyIvPgo8cGF0aCBkPSJNNTggMTIwYzggMTEgMjAgMTcgMzMgMTgtNC03LTQtMTMgMS0yMCIgZmlsbD0iIzIwYzk1YyIvPgo8cGF0aCBkPSJNNTggNzZoNjRNNTggOTZoNDQiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPg==">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj4KPHJlY3Qgd2lkdGg9IjE4MCIgaGVpZ2h0PSIxODAiIHJ4PSI0MCIgZmlsbD0iIzExMSIvPgo8cmVjdCB4PSIzMCIgeT0iNDIiIHdpZHRoPSIxMjAiIGhlaWdodD0iOTYiIHJ4PSIzMCIgZmlsbD0iIzIwYzk1YyIvPgo8cGF0aCBkPSJNNTggMTIwYzggMTEgMjAgMTcgMzMgMTgtNC03LTQtMTMgMS0yMCIgZmlsbD0iIzIwYzk1YyIvPgo8cGF0aCBkPSJNNTggNzZoNjRNNTggOTZoNDQiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPg==">
+<meta name="apple-mobile-web-app-title" content="iMessage">
+<meta name="theme-color" content="#000000">
+<style>
+html, body { height:100%; margin:0; }
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+</style>
+</head>
+<body>
+<style id="access-gate-style">
+#accessGate{position:fixed;inset:0;z-index:99999;background:#f5f5f7;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",sans-serif}
+#accessGate .gate-card{width:min(360px,100%);text-align:center}
+#accessGate h1{font-size:28px;margin:0 0 10px;font-weight:700}
+#accessGate p{color:#6b6b70;margin:0 0 22px}
+#accessGate input{box-sizing:border-box;width:100%;height:52px;border:1px solid #c7c7cc;border-radius:14px;background:#fff;text-align:center;font-size:20px;letter-spacing:5px;outline:none}
+#accessGate button{width:100%;height:52px;margin-top:12px;border:0;border-radius:14px;background:#007aff;color:#fff;font-size:17px;font-weight:600}
+#accessGate .gate-error{min-height:22px;margin-top:12px;color:#ff3b30;font-size:14px}
+#accessGate.loading button{opacity:.6;pointer-events:none}
+#appContentLocked{display:none}
+</style>
+
+<div id="accessGate" aria-modal="true" role="dialog">
+  <div class="gate-card">
+    <h1>Код доступа</h1>
+    <p>Введите код, который вы получили от владельца приложения.</p>
+    <input id="accessCodeInput" inputmode="numeric" autocomplete="one-time-code"
+           maxlength="32" placeholder="Код доступа" aria-label="Код доступа">
+    <button id="accessCodeButton">Открыть приложение</button>
+    <div id="accessGateError" class="gate-error"></div>
+  </div>
+</div>
+<script id="access-gate-script">
+(() => {
+  // Серверная проверка Supabase.
+  const ACCESS_API_URL = "https://eretsmhafzgqmwlwdwdd.supabase.co/functions/v1/verify-access-code";
+
+  const gate = document.getElementById("accessGate");
+  const input = document.getElementById("accessCodeInput");
+  const button = document.getElementById("accessCodeButton");
+  const error = document.getElementById("accessGateError");
+
+  // Код хранится только в памяти текущей страницы и НЕ сохраняется в storage.
+  let activeCode = null;
+  let monitorTimer = null;
+  let checking = false;
+
+  function showError(message) {
+    error.textContent = message;
+  }
+
+  async function verifyCode(code) {
+    if (!ACCESS_API_URL || ACCESS_API_URL.includes("PASTE_YOUR_")) {
+      throw new Error("ACCESS_API_NOT_CONFIGURED");
+    }
+
+    const response = await fetch(ACCESS_API_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ code }),
+      cache: "no-store"
+    });
+
+    let data = {};
+    try { data = await response.json(); } catch (_) {}
+
+    if (!response.ok || !data.allowed) {
+      throw new Error(data.message || "INVALID_CODE");
+    }
+    return data;
+  }
+
+  function lockApp(message = "Доступ к приложению заблокирован владельцем.") {
+    activeCode = null;
+    if (monitorTimer) {
+      clearTimeout(monitorTimer);
+      monitorTimer = null;
+    }
+
+    showError(message);
+    input.value = "";
+    button.textContent = "Открыть приложение";
+    gate.classList.remove("loading");
+
+    // Возвращаем экран доступа без перезагрузки страницы.
+    if (!document.body.contains(gate)) {
+      document.body.insertBefore(gate, document.body.firstChild);
+    }
+  }
+
+  function scheduleMonitor() {
+    if (!activeCode) return;
+    if (monitorTimer) clearTimeout(monitorTimer);
+
+    // Проверяем каждые 5 секунд. При блокировке администратором
+    // приложение закроет доступ без перезагрузки.
+    monitorTimer = setTimeout(async () => {
+      if (!activeCode || checking) {
+        scheduleMonitor();
+        return;
+      }
+
+      checking = true;
+      try {
+        await verifyCode(activeCode);
+      } catch (e) {
+        if (e.message === "INVALID_CODE" || e.message === "CODE_EXPIRED") {
+          lockApp(e.message === "CODE_EXPIRED"
+            ? "Срок действия кода истёк."
+            : "Доступ заблокирован владельцем.");
+          checking = false;
+          return;
+        }
+        // Временная сетевая ошибка не выбрасывает пользователя из приложения.
+      } finally {
+        checking = false;
+      }
+
+      scheduleMonitor();
+    }, 5000);
+  }
+
+  // На iPhone таймеры могут приостанавливаться в фоне.
+  // Поэтому сразу проверяем доступ, когда пользователь возвращается в приложение.
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible" || !activeCode || checking) return;
+
+    checking = true;
+    try {
+      await verifyCode(activeCode);
+    } catch (e) {
+      if (e.message === "INVALID_CODE" || e.message === "CODE_EXPIRED") {
+        lockApp(e.message === "CODE_EXPIRED"
+          ? "Срок действия кода истёк."
+          : "Доступ заблокирован владельцем.");
+        return;
+      }
+    } finally {
+      checking = false;
+    }
+    scheduleMonitor();
+  });
+
+  async function submit() {
+    const code = input.value.trim();
+    showError("");
+
+    if (!code) {
+      showError("Введите код доступа.");
+      return;
+    }
+
+    gate.classList.add("loading");
+    button.textContent = "Проверка…";
+
+    try {
+      await verifyCode(code);
+      activeCode = code;
+      gate.remove();
+      scheduleMonitor();
+    } catch (e) {
+      if (e.message === "ACCESS_API_NOT_CONFIGURED") {
+        showError("Сервер проверки ещё не подключён.");
+      } else if (e.message === "INVALID_CODE") {
+        showError("Неверный код доступа.");
+      } else if (e.message === "CODE_EXPIRED") {
+        showError("Срок действия кода истёк.");
+      } else {
+        showError("Не удалось проверить код. Попробуйте ещё раз.");
+      }
+    } finally {
+      gate.classList.remove("loading");
+      button.textContent = "Открыть приложение";
+    }
+  }
+
+  button.addEventListener("click", submit);
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") submit();
+  });
+})();
+</script>
+
+<div class="app">
+
+  <section id="home" class="screen">
+    <div class="home-header">Messages</div>
+
+    <div class="contact" onclick="openChat('7000')">
+      <div class="avatar"><img src="avatar.jpeg" alt="Контакт"></div>
+      <div class="contact-info">
+        <div class="contact-name">7000</div>
+        <div class="contact-sub">SMS · Demo</div>
+      </div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="contact" onclick="openChat('7001')">
+      <div class="avatar"><img src="avatar.jpeg" alt="Контакт"></div>
+      <div class="contact-info">
+        <div class="contact-name">7001</div>
+        <div class="contact-sub">SMS · Demo</div>
+      </div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="notice">
+      Это локальный демонстрационный интерфейс. Сообщения не отправляются по SMS.
+    </div>
+  </section>
+
+  <section id="chat" class="screen chat hidden">
+    <div class="chat-top">
+      <button class="back" onclick="goHome()"><span class="back-arrow">‹</span><span class="back-number">85</span></button>
+      <div class="profile">
+        <div class="avatar"><img src="avatar.jpeg" alt="Контакт"></div>
+        <div class="profile-name" id="chatName">7000 <span>›</span></div>
+      </div>
+      <div></div>
+    </div>
+
+    <div id="messages" class="messages"></div>
+
+    <div class="composer">
+      <button class="add-btn" type="button" aria-label="Добавить">+</button>
+      <div class="input-wrap">
+        <input id="codeInput" inputmode="numeric" maxlength="4"
+               placeholder="Text Message • SMS"
+               oninput="validateInput()"
+               onkeydown="if(event.key==='Enter') sendCode()">
+        <button id="sendBtn" class="mic-btn" type="button" onclick="handleComposerAction()" aria-label="Микрофон">
+          <svg id="micIcon" class="mic-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 0 0-7 0v5a3.5 3.5 0 0 0 3.5 3.5Z"/>
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>
+          </svg>
+          <svg id="sendIcon" class="send-icon hidden" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 18V6"/>
+            <path d="M7 11l5-5 5 5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+let currentChat = "7000";
+
+function nowText() {
+  const d = new Date();
+  const day = String(d.getDate()).padStart(2,'0');
+  const month = String(d.getMonth()+1).padStart(2,'0');
+  const year = d.getFullYear();
+  const hours = String(d.getHours()).padStart(2,'0');
+  const mins = String(d.getMinutes()).padStart(2,'0');
+  return {
+    date: `${day}.${month}.${year}`,
+    time: `${hours}:${mins}`
+  };
+}
+
+function openChat(name) {
+  currentChat = name;
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("chat").classList.remove("hidden");
+  document.getElementById("chatName").innerHTML = `${name} <span>›</span>`;
+  document.getElementById("messages").innerHTML = "";
+  document.getElementById("codeInput").value = "";
+  validateInput();
+}
+
+function goHome() {
+  document.getElementById("chat").classList.add("hidden");
+  document.getElementById("home").classList.remove("hidden");
+}
+
+function formatTime() {
+  const d = new Date();
+  return d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", hour12:false});
+}
+
+function validateInput() {
+  const input = document.getElementById("codeInput");
+  input.value = input.value.replace(/\D/g, "").slice(0,4);
+  const sendBtn = document.getElementById("sendBtn");
+  const micIcon = document.getElementById("micIcon");
+  const sendIcon = document.getElementById("sendIcon");
+  const hasCompleteCode = input.value.length === 4;
+
+  sendBtn.classList.toggle("active", hasCompleteCode);
+  micIcon.classList.toggle("hidden", hasCompleteCode);
+  sendIcon.classList.toggle("hidden", !hasCompleteCode);
+  sendBtn.setAttribute("aria-label", hasCompleteCode ? "Отправить" : "Микрофон");
+}
+
+function handleComposerAction() {
+  const input = document.getElementById("codeInput");
+  if (input.value.length === 4) {
+    sendCode();
+  } else {
+    input.focus();
+  }
+}
+
+function sendCode() {
+  const input = document.getElementById("codeInput");
+  const code = input.value;
+  if (!/^\d{4}$/.test(code)) return;
+
+  const messages = document.getElementById("messages");
+
+  // Фиксируем день недели и время именно в момент отправки.
+  const sent = new Date();
+  const sentDay = sent.toLocaleDateString("en-US", { weekday:"long" });
+  const sentTime = sent.toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false });
+
+  const timestamp = document.createElement("div");
+  timestamp.className = "message-time message-enter";
+  timestamp.textContent = `${sentDay} ${sentTime}`;
+  messages.appendChild(timestamp);
+
+  const outgoing = document.createElement("div");
+  outgoing.className = "row out message-enter";
+  outgoing.innerHTML = `<div class="bubble">${code}</div>`;
+  messages.appendChild(outgoing);
+
+  input.value = "";
+  validateInput();
+
+  // Плавно показываем входящее сообщение, как новое сообщение в iMessage.
+  requestAnimationFrame(() => {
+    messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
+  });
+
+  const pending = document.createElement("div");
+  pending.className = "row in message-enter";
+  pending.innerHTML = `<div class="bubble">Solicitarea este in curs de procesare.</div>`;
+
+  setTimeout(() => {
+    messages.appendChild(pending);
+    messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
+  }, 180);
+
+  const reply = document.createElement("div");
+  reply.className = "row in message-enter";
+
+  setTimeout(() => {
+    // Формируем номер билета и дату/время именно в момент появления входящего сообщения.
+    const t = nowText();
+    const ticket = String(Math.floor(100000000 + Math.random() * 900000000)).padStart(9, "0");
+
+    reply.innerHTML = `
+      <div class="bubble demo">
+IM PUA
+
+Bilet Nr MCA-${ticket}
+
+${t.date} ${t.time}
+
+Pret 7 MDL
+
+Bord ${code}
+      </div>`;
+
+    messages.appendChild(reply);
+    messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
+  }, 360);
+}
+</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");</script></body>
+</html>
